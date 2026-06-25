@@ -1,0 +1,184 @@
+Monia Nijimbere
+Student ID: 67912028
+Cohort A
+
+Question 7.24
+
+MariaDB [(none)]> create database ProjectDB ;
+Query OK, 1 row affected (0.059 sec)
+
+MariaDB [(none)]> use ProjectDB ;
+Database changed
+MariaDB [ProjectDB]> CREATE TABLE Employee (
+    ->     empNo       VARCHAR(10)  NOT NULL,
+    ->     fName       VARCHAR(50)  NOT NULL,
+    ->     lName       VARCHAR(50)  NOT NULL,
+    ->     address     VARCHAR(100),
+    ->     DOB         DATE,
+    ->     sex         CHAR(1)      NOT NULL CHECK (sex IN ('M', 'F')),
+    ->     position    VARCHAR(20)  NOT NULL CHECK (position IN ('Manager', 'Team Leader', 'Analyst', 'Software Developer')),
+    ->     deptNo      VARCHAR(10),
+    ->     PRIMARY KEY (empNo)
+    -> );
+Query OK, 0 rows affected (0.178 sec)
+
+
+MariaDB [ProjectDB]> CREATE TABLE Department (
+    ->     deptNo      VARCHAR(10)  NOT NULL,
+    ->     deptName    VARCHAR(50)  NOT NULL,
+    ->     mgrEmpNo    VARCHAR(10),
+    ->     PRIMARY KEY (deptNo),
+    ->     FOREIGN KEY (mgrEmpNo) REFERENCES Employee(empNo)
+    -> );
+Query OK, 0 rows affected (0.048 sec)
+
+
+MariaDB [ProjectDB]> CREATE TABLE Project (
+    ->     projNo      VARCHAR(10)  NOT NULL,
+    ->     projName    VARCHAR(50)  NOT NULL,
+    ->     deptNo      VARCHAR(10)  NOT NULL,
+    ->     PRIMARY KEY (projNo),
+    ->     FOREIGN KEY (deptNo) REFERENCES Department(deptNo)
+    -> );
+Query OK, 0 rows affected (0.043 sec)
+
+MariaDB [ProjectDB]> CREATE TABLE WorksOn (
+    ->     empNo       VARCHAR(10)  NOT NULL,
+    ->     projNo      VARCHAR(10)  NOT NULL,
+    ->     dateWorked  DATE         NOT NULL,
+    ->     hoursWorked INT          CHECK (hoursWorked BETWEEN 0 AND 40),
+    ->     PRIMARY KEY (empNo, projNo, dateWorked),
+    ->     FOREIGN KEY (empNo)  REFERENCES Employee(empNo),
+    ->     FOREIGN KEY (projNo) REFERENCES Project(projNo)
+    -> );
+Query OK, 0 rows affected (0.061 sec)
+
+
+Question 7.25
+
+
+MariaDB [ProjectDB]> CREATE VIEW FemaleManagedProjects AS
+    -> SELECT p.projNo, p.projName, p.deptNo
+    -> FROM Project p
+    -> JOIN Department d ON p.deptNo = d.deptNo
+    -> JOIN Employee e ON d.mgrEmpNo = e.empNo
+    -> WHERE e.sex = 'F'
+    -> ORDER BY p.projNo;
+Query OK, 0 rows affected (0.073 sec)
+
+Question 7.26
+
+MariaDB [ProjectDB]> CREATE VIEW EmpProjectView AS
+    -> SELECT e.empNo, e.fName, e.lName, p.projName, w.hoursWorked
+    -> FROM Employee e
+    -> JOIN WorksOn w ON e.empNo = w.empNo
+    -> JOIN Project p ON w.projNo = p.projNo;
+Query OK, 0 rows affected (0.028 sec)
+
+Inserting Data into Tables
+
+MariaDB [ProjectDB]> INSERT INTO Employee VALUES ('E1', 'John', 'Smith', '10 Main St', '1980-01-15', 'M', 'Manager', 'D1');
+Query OK, 1 row affected (0.095 sec)
+
+MariaDB [ProjectDB]> INSERT INTO Employee VALUES ('E2', 'Sarah', 'Jones', '20 Oak Ave', '1985-03-22', 'F', 'Manager', 'D2');
+Query OK, 1 row affected (0.006 sec)
+
+MariaDB [ProjectDB]> INSERT INTO Employee VALUES ('E3', 'Mike', 'Brown', '30 Pine Rd', '1990-07-10', 'M', 'Analyst', 'D1');
+Query OK, 1 row affected (0.010 sec)
+
+MariaDB [ProjectDB]> INSERT INTO Employee VALUES ('E4', 'Lisa', 'White', '40 Elm St', '1992-11-05', 'F', 'Software Developer', 'D2');
+Query OK, 1 row affected (0.008 sec)
+
+Inserting Data in Department Table
+
+INSERT INTO Department VALUES ('D1', 'Research', 'E1');
+INSERT INTO Department VALUES ('D2', 'Development', 'E2');
+
+ Inserting Data in Project Table
+
+INSERT INTO Project VALUES ('P1', 'Quantitative Project', 'D1');
+INSERT INTO Project VALUES ('P2', 'Database Project', 'D2');
+INSERT INTO Project VALUES ('SCCS', 'Calculus', 'D2');MariaDB [ProjectDB]> INSERT INTO WorksOn VALUES ('E1', 'P1', '2024-01-10', 8);
+Query OK, 1 row affected (0.026 sec)
+
+Inserting in Workson Table
+
+MariaDB [ProjectDB]> INSERT INTO WorksOn VALUES ('E1', 'P2', '2024-01-11', 6);
+Query OK, 1 row affected (0.004 sec)
+
+MariaDB [ProjectDB]> INSERT INTO WorksOn VALUES ('E2', 'P2', '2024-01-12', 7);
+Query OK, 1 row affected (0.004 sec)
+
+MariaDB [ProjectDB]> INSERT INTO WorksOn VALUES ('E3', 'P1', '2024-01-13', 5);
+Query OK, 1 row affected (0.008 sec)
+
+MariaDB [ProjectDB]> INSERT INTO WorksOn VALUES ('E4', 'SCCS', '2024-01-14', 9);
+Query OK, 1 row affected (0.004 sec)
+
+MariaDB [ProjectDB]> INSERT INTO WorksOn VALUES ('E1', 'SCCS', '2024-01-15', 4);
+Query OK, 1 row affected (0.006 sec)
+
+Question 7.27
+MariaDB [ProjectDB]> CREATE VIEW EmpProject(empNo, projNo, totalHours)
+    -> AS SELECT w.empNo, w.projNo, SUM(w.hoursWorked)
+    -> FROM Employee e, Project p, WorksOn w
+    -> WHERE e.empNo = w.empNo AND p.projNo = w.projNo
+    -> GROUP BY w.empNo, w.projNo;
+Query OK, 0 rows affected (0.058 sec)
+
+a) MariaDB [ProjectDB]> SELECT * FROM EmpProject;
++-------+--------+------------+
+| empNo | projNo | totalHours |
++-------+--------+------------+
+| E1    | P1     |          8 |
+| E1    | P2     |          6 |
+| E1    | SCCS   |          4 |
+| E2    | P2     |          7 |
+| E3    | P1     |          5 |
+| E4    | SCCS   |          9 |
++-------+--------+------------+
+6 rows in set (0.006 sec)
+
+b) MariaDB [ProjectDB]> SELECT projNo FROM EmpProject WHERE projNo= "SCCS";
++--------+
+| projNo |
++--------+
+| SCCS   |
+| SCCS   |
++--------+
+2 rows in set (0.017 sec)
+
+C) MariaDB [ProjectDB]> SELECT COUNT(projNo) FROM EmpProject WHERE empNo= "E1";
++---------------+
+| COUNT(projNo) |
++---------------+
+|             3 |
++---------------+
+
+1 row in set (0.010 sec)
+
+D) MariaDB [ProjectDB]> SELECT empNo, totalHours FROM EmpProject GROUP BY empNo;
++-------+------------+
+| empNo | totalHours |
++-------+------------+
+| E1    |          8 |
+| E2    |          7 |
+| E3    |          5 |
+| E4    |          9 |
++-------+------------+
+4 rows in set (0.006 sec)
+
+Question 7.28
+
+A materialized view physically stores query results unlike a regular view. To maintain ExpensiveParts, three operations on the part table must be considered
+
+Insert: if the new partCost>1000 and partNo is not already in the view, add it. Base table access is not needed.
+
+DELETE: Check if other contract for the same partNo still have partCost>1000. Base table access is required.
+
+UPDATE: treated as a delete then insert. Base table access may be required
+
+Therefore, The view can be maintained without accessing the base table only on INSERT, since the decision is based solely on the new row's partCost value.
+
+
+
